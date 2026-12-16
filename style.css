@@ -1446,6 +1446,90 @@ body.party .wordart span { animation-duration: 0.5s; }
   background: repeating-linear-gradient(0deg, #220044 0 10px, #330066 10px 20px);
 }
 
+/* Blinkies & stamps collection */
+.collection {
+  padding: 8px 2px;
+  background: #fff;
+  border: 3px ridge #c0c0c0;
+}
+
+.collection-title {
+  margin-bottom: 8px;
+  font-family: "Press Start 2P", monospace;
+  font-size: 8px;
+  line-height: 1.5;
+  color: #800080;
+}
+
+.blinkie {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 150px;
+  height: 22px;
+  margin: 0 auto 5px;
+  overflow: hidden;
+  font-family: "VT323", monospace;
+  font-size: 12px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  border: 1px solid #000;
+  animation: blinkie 1s steps(1) infinite;
+}
+
+.bl-1 { --a: #000080; --b: #ff00cc; color: #fff; }
+.bl-2 { --a: #ff6600; --b: #ffee00; color: #000; }
+.bl-3 { --a: #006600; --b: #33ff33; color: #000; }
+
+@keyframes blinkie {
+  0%   { background: var(--a); }
+  50%  { background: var(--b); }
+}
+
+.bl-1 { animation-name: blinkie-light; }
+@keyframes blinkie-light {
+  0%   { background: var(--a); color: #fff; }
+  50%  { background: var(--b); color: #000; }
+}
+
+.stamps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 78px;
+  padding: 6px 2px;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 11px;
+  line-height: 1.1;
+  /* perforated stamp edge */
+  border: 3px dotted #fff;
+  outline: 1px solid #999;
+  outline-offset: -1px;
+}
+
+.stamp img { height: 34px; width: auto; }
+
+/* wider side columns on big screens: let the blinkie text grow too */
+@media (min-width: 1401px) {
+  .blinkie { height: 24px; font-size: 14px; }
+  .collection-title { font-size: 9px; }
+}
+
+.st-cat  { background: #ffd6ec; }
+.st-lava { background: #e6d6ff; }
+.st-cone { background: #fff0c2; }
+.st-disk { background: #d6ecff; }
+
 /* Chat room */
 .chat-title {
   font-family: "Press Start 2P", monospace;
