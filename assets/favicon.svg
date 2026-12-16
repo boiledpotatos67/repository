@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="skin" cx="38%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#f2cf94"/>
+      <stop offset="0.55" stop-color="#d39a52"/>
+      <stop offset="1" stop-color="#9c652a"/>
+    </radialGradient>
+  </defs>
+  <g transform="rotate(-38 32 32)">
+    <!-- long, lumpy potato -->
+    <path d="M4 33 C3 25 10 19 19 19 C24 19 27 17 33 17 C40 17 44 19 50 19
+             C58 20 62 27 60 34 C59 40 55 45 47 45 C41 45 38 47 31 47
+             C24 47 20 45 13 45 C7 44 4 39 4 33Z"
+          fill="url(#skin)" stroke="#5c3a12" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- shine -->
+    <ellipse cx="22" cy="25" rx="10" ry="3" fill="#fff6dc" opacity="0.5"/>
+    <!-- eyes: small dark dimples, scattered unevenly -->
+    <g fill="#5c3a12">
+      <ellipse cx="14" cy="34" rx="1.8" ry="1.1"/>
+      <ellipse cx="29" cy="39" rx="1.6" ry="1"/>
+      <ellipse cx="41" cy="27" rx="1.8" ry="1.1"/>
+      <ellipse cx="51" cy="37" rx="1.5" ry="1"/>
+      <ellipse cx="36" cy="33" rx="1.1" ry="0.8"/>
+    </g>
+    <!-- tiny sprout on the end -->
+    <path d="M58 24 q4 -6 1 -10 q-2 4 -5 6" fill="#5fae3a" stroke="#2f6b1a" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+</svg>
