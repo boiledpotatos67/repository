@@ -26,6 +26,7 @@ wordart.innerHTML = [...wordart.textContent]
   localStorage.setItem('hits', hits);
   $('odometer').innerHTML = String(hits).padStart(6, '0')
     .split('').map(d => `<span>${d}</span>`).join('');
+  $('hit-text').textContent = hits.toLocaleString('en-US');
 })();
 
 // Footer dates
@@ -677,21 +678,246 @@ gbForm.addEventListener('submit', e => {
 
 renderGuestbook();
 
-// Cursor sparkle trail
-if (!reduceMotion && window.matchMedia('(pointer: fine)').matches) {
-  const colors = ['#ff00cc', '#00ffcc', '#ffee00', '#ff6600', '#66ccff', '#33ff33'];
-  let last = 0;
-  document.addEventListener('mousemove', e => {
-    const now = performance.now();
-    if (now - last < 40) return;
-    last = now;
-    const s = document.createElement('span');
-    s.className = 'sparkle';
-    s.textContent = Math.random() < 0.5 ? '✦' : '✧';
-    s.style.left  = `${e.clientX + 6}px`;
-    s.style.top   = `${e.clientY + 6}px`;
-    s.style.color = pick(colors);
-    document.body.appendChild(s);
-    setTimeout(() => s.remove(), 900);
+// ══════════════════════════════════════════
+//  "Lake" water reflection under the title (like the old Java applet)
+// ══════════════════════════════════════════
+
+(function lake() {
+  const canvas = $('lake');
+  const c = canvas.getContext('2d');
+  const src = document.createElement('canvas');
+  const s = src.getContext('2d');
+  const text = 'PIYUSH JOSHI';
+  let W = 0, H = 0, SH = 0, dpr = 1, running = false, t = 0;
+
+  function build() {
+    dpr = window.devicePixelRatio || 1;
+    const size = parseFloat(getComputedStyle(wordart).fontSize);
+    const font = `${size}px Impact, "Arial Black", sans-serif`;
+    s.font = font;
+    if ('letterSpacing' in s) s.letterSpacing = '3px';
+    const textW = Math.ceil(s.measureText(text).width) + 12;
+    SH = Math.ceil(size * 1.05);
+    src.width = textW * dpr;
+    src.height = SH * dpr;
+    s.setTransform(dpr, 0, 0, dpr, 0, 0);
+    s.font = font;
+    if ('letterSpacing' in s) s.letterSpacing = '3px';
+    s.textBaseline = 'bottom';
+    ['#770000', '#aa0000', '#cc2200', '#ee4400', '#ff6600', '#ff8000', '#ff9900']
+      .forEach((col, k) => { s.fillStyle = col; s.fillText(text, 7 - k, SH - (7 - k)); });
+    s.fillStyle = '#ffe600';
+    s.fillText(text, 0, SH - 7);
+    s.lineWidth = 1.5;
+    s.strokeStyle = '#000';
+    s.strokeText(text, 0, SH - 7);
+
+    W = textW;
+    H = Math.round(SH * 0.55);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = `${W}px`;
+    canvas.style.height = `${H}px`;
+  }
+
+  function draw() {
+    if (!running) return;
+    t += 0.05;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    const rows = canvas.height;
+    for (let y = 0; y < rows; y++) {
+      const depth = y / rows;
+      const sy = Math.floor((1 - depth) * (src.height - 1));
+      const wobble = Math.sin(y * 0.22 / dpr + t * 3) * (1 + depth * 6) * dpr;
+      c.drawImage(src, 0, sy, src.width, 1, wobble, y, src.width, 1);
+    }
+    // tint it like water and fade it out downwards
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = 'rgba(0, 40, 120, 0.45)';
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    c.globalCompositeOperation = 'destination-in';
+    const fade = c.createLinearGradient(0, 0, 0, canvas.height);
+    fade.addColorStop(0, 'rgba(0,0,0,0.75)');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = fade;
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    c.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(draw);
+  }
+
+  function start() { if (!running) { running = true; requestAnimationFrame(draw); } }
+  function stop() { running = false; }
+
+  const ready = document.fonts ? document.fonts.ready : Promise.resolve();
+  ready.then(() => {
+    build();
+    if (reduceMotion) { running = true; draw(); running = false; return; }
+    new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop())).observe(canvas);
   });
+  window.addEventListener('resize', () => { build(); });
+})();
+
+// ══════════════════════════════════════════
+//  Clock that follows the mouse (classic 1999 DHTML)
+// ══════════════════════════════════════════
+
+if (!reduceMotion && window.matchMedia('(pointer: fine)').matches) {
+  const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+  const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+
+  const wrap = document.createElement('div');
+  wrap.className = 'mouse-clock';
+  wrap.hidden = true;
+  wrap.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(wrap);
+
+  const make = (cls, text = '') => {
+    const el = document.createElement('span');
+    el.className = `mc ${cls}`;
+    el.textContent = text;
+    wrap.appendChild(el);
+    return { el, x: 0, y: 0 };
+  };
+
+  const now = new Date();
+  const dateText = ` ${DAYS[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()} `;
+  const dateRing = [...dateText].map(ch => make('mc-date', ch));
+  const face = Array.from({ length: 12 }, (_, i) => make('mc-num', String(i + 1)));
+  const hands = [
+    ...Array.from({ length: 3 }, (_, k) => ({ ...make('mc-dot mc-h'), hand: 'h', k })),
+    ...Array.from({ length: 4 }, (_, k) => ({ ...make('mc-dot mc-m'), hand: 'm', k })),
+    ...Array.from({ length: 5 }, (_, k) => ({ ...make('mc-dot mc-s'), hand: 's', k })),
+  ];
+
+  let mx = -200, my = -200;
+  let spin = 0;
+  // Each group trails the mouse at its own speed, which gives the wobbly classic look
+  const groups = [
+    { items: hands, x: mx, y: my, ease: 0.35 },
+    { items: face, x: mx, y: my, ease: 0.22 },
+    { items: dateRing, x: mx, y: my, ease: 0.12 },
+  ];
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX;
+    my = e.clientY;
+    wrap.hidden = false;
+  });
+  document.addEventListener('mouseout', e => { if (!e.relatedTarget) wrap.hidden = true; });
+
+  function frame() {
+    if (!wrap.hidden) {
+      const d = new Date();
+      const sec = d.getSeconds() + d.getMilliseconds() / 1000;
+      const min = d.getMinutes() + sec / 60;
+      const hr = (d.getHours() % 12) + min / 60;
+      const angle = { h: (hr / 12) * Math.PI * 2, m: (min / 60) * Math.PI * 2, s: (sec / 60) * Math.PI * 2 };
+      spin -= 0.012;
+
+      groups.forEach(g => {
+        g.x += (mx - g.x) * g.ease;
+        g.y += (my - g.y) * g.ease;
+      });
+
+      const [gh, gf, gd] = groups;
+      hands.forEach(p => {
+        const a = angle[p.hand] - Math.PI / 2;
+        const r = 6 + p.k * 7;
+        p.el.style.transform = `translate(${gh.x + Math.cos(a) * r - 2.5}px, ${gh.y + Math.sin(a) * r - 2.5}px)`;
+      });
+      face.forEach((p, i) => {
+        const a = ((i + 1) / 12) * Math.PI * 2 - Math.PI / 2;
+        p.el.style.transform = `translate(${gf.x + Math.cos(a) * 46 - 4}px, ${gf.y + Math.sin(a) * 46 - 5}px)`;
+      });
+      dateRing.forEach((p, i) => {
+        const a = spin + (i / dateRing.length) * Math.PI * 2;
+        p.el.style.transform = `translate(${gd.x + Math.cos(a) * 70 - 4}px, ${gd.y + Math.sin(a) * 70 - 6}px)`;
+      });
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+// ══════════════════════════════════════════
+//  Screensaver after a minute of doing nothing
+// ══════════════════════════════════════════
+
+if (!reduceMotion) {
+  const IDLE_MS = 60000;
+  const saver = $('screensaver');
+  const g = saver.getContext('2d');
+  let lastActive = Date.now();
+  let active = false;
+  let stars = [];
+  let logo = null;
+
+  function resetStars() {
+    saver.width = window.innerWidth;
+    saver.height = window.innerHeight;
+    stars = Array.from({ length: 350 }, () => ({
+      x: rand(-1, 1), y: rand(-1, 1), z: rand(0.05, 1),
+    }));
+    logo = {
+      x: rand(50, saver.width - 300), y: rand(80, saver.height - 80),
+      vx: 2.2, vy: 1.8, color: pick(['#ffe600', '#ff00cc', '#00ffcc', '#ff6600', '#66ccff']),
+    };
+  }
+
+  function drawSaver() {
+    if (!active) return;
+    const W = saver.width, H = saver.height, cx = W / 2, cy = H / 2;
+    g.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    g.fillRect(0, 0, W, H);
+    stars.forEach(st => {
+      const px = cx + (st.x / st.z) * cx;
+      const py = cy + (st.y / st.z) * cy;
+      st.z -= 0.012;
+      if (st.z <= 0.02 || px < 0 || px > W || py < 0 || py > H) {
+        st.x = rand(-1, 1); st.y = rand(-1, 1); st.z = 1;
+        return;
+      }
+      const size = (1 - st.z) * 3;
+      g.fillStyle = `rgba(255, 255, 255, ${1 - st.z})`;
+      g.fillRect(px, py, size, size);
+    });
+
+    // bouncing name, changes colour when it hits an edge
+    g.font = '48px Impact, "Arial Black", sans-serif';
+    const tw = g.measureText('PIYUSH JOSHI').width;
+    logo.x += logo.vx;
+    logo.y += logo.vy;
+    const bounce = () => { logo.color = pick(['#ffe600', '#ff00cc', '#00ffcc', '#ff6600', '#66ccff', '#33ff33']); };
+    if (logo.x < 0 || logo.x + tw > W) { logo.vx *= -1; bounce(); }
+    if (logo.y < 48 || logo.y > H) { logo.vy *= -1; bounce(); }
+    g.fillStyle = logo.color;
+    g.fillText('PIYUSH JOSHI', logo.x, logo.y);
+    requestAnimationFrame(drawSaver);
+  }
+
+  function startSaver() {
+    if (active) return;
+    active = true;
+    resetStars();
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, saver.width, saver.height);
+    saver.hidden = false;
+    requestAnimationFrame(drawSaver);
+  }
+
+  function wake() {
+    lastActive = Date.now();
+    if (active) {
+      active = false;
+      saver.hidden = true;
+    }
+  }
+
+  ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev =>
+    window.addEventListener(ev, wake, { passive: true }));
+
+  setInterval(() => {
+    if (!active && document.visibilityState === 'visible' && Date.now() - lastActive > IDLE_MS) startSaver();
+  }, 3000);
 }

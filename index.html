@@ -19,6 +19,7 @@
 </head>
 <body>
 
+<a id="top"></a>
 <div class="site">
 
 <aside class="gutter gutter-l" aria-label="Advertisements">
@@ -60,7 +61,13 @@
     </div>
     <div class="title-block">
       <h1 class="wordart" id="wordart">PIYUSH JOSHI</h1>
+      <canvas class="lake" id="lake" aria-hidden="true"></canvas>
       <p class="subtitle">Machine Learning Engineer</p>
+      <div class="construction">
+        <span class="hazard"></span>
+        <span class="construction-text blink">UNDER CONSTRUCTION</span>
+        <span class="hazard"></span>
+      </div>
     </div>
     <img class="globe" src="assets/globe.svg" alt="" width="72" height="72">
   </div>
@@ -88,6 +95,7 @@
 
       <!-- LEFT: navigation -->
       <td class="sidebar" width="190">
+        <div class="nav-frame">
         <div class="side-title">NAVIGATE</div>
         <a class="navbtn" href="#about"><img src="assets/star.svg" alt="">About</a>
         <a class="navbtn" href="#datamonk"><img src="assets/folder.svg" alt="">Datamonk</a>
@@ -140,6 +148,7 @@
           <span class="b88 b-res">800x600<b>OPTIMIZED</b></span>
           <span class="b88 b-party" id="party-badge" role="button" tabindex="0">PARTY<b>MODE</b></span>
         </div>
+        </div>
       </td>
 
       <!-- CENTER: content -->
@@ -151,6 +160,9 @@
           I'm <b>Piyush Joshi</b>, a Machine Learning Engineer. I build agents,
           pipelines, and fine-tuned models. Below is where I've worked and what I've built.
         </p>
+
+        <div class="sec-end"><a href="#top" class="totop"><img src="assets/uparrow.svg" alt="" width="24" height="28">Back to top</a></div>
+        <div class="divider-bar d-rainbow" aria-hidden="true"></div>
 
         <h2 class="wa wa-fire">Experience</h2>
 
@@ -220,6 +232,9 @@
           </div>
         </div>
 
+        <div class="sec-end"><a href="#top" class="totop"><img src="assets/uparrow.svg" alt="" width="24" height="28">Back to top</a></div>
+        <div class="divider-bar d-flames" aria-hidden="true"></div>
+
         <h2 class="wa wa-toxic">Projects</h2>
 
         <div class="win win-red tilt-r" id="text-to-sql">
@@ -240,6 +255,9 @@
             </ul>
           </div>
         </div>
+
+        <div class="sec-end"><a href="#top" class="totop"><img src="assets/uparrow.svg" alt="" width="24" height="28">Back to top</a></div>
+        <div class="divider-bar d-beads" aria-hidden="true"></div>
 
         <a id="skills"></a>
         <h2 class="wa wa-chrome">Skills</h2>
@@ -294,6 +312,9 @@
         </table>
         <p class="hint">Hover over a skill to see where I used it.</p>
 
+        <div class="sec-end"><a href="#top" class="totop"><img src="assets/uparrow.svg" alt="" width="24" height="28">Back to top</a></div>
+        <div class="divider-bar d-stars" aria-hidden="true"></div>
+
         <a id="contact"></a>
         <h2 class="wa wa-fire">Contact</h2>
         <div class="contact">
@@ -304,6 +325,9 @@
             <div class="edu">B.Tech &middot; Arya College of Engineering &amp; IT &middot; 2024</div>
           </div>
         </div>
+
+        <div class="sec-end"><a href="#top" class="totop"><img src="assets/uparrow.svg" alt="" width="24" height="28">Back to top</a></div>
+        <div class="divider-bar d-rainbow" aria-hidden="true"></div>
 
         <a id="guestbook"></a>
         <h2 class="wa wa-toxic">Guestbook</h2>
@@ -323,6 +347,7 @@
           </div>
         </div>
 
+        <div class="sec-end"><a href="#top" class="totop"><img src="assets/uparrow.svg" alt="" width="24" height="28">Back to top</a></div>
       </td>
 
       <!-- RIGHT: rail -->
@@ -370,6 +395,12 @@
   <!-- ===== FOOTER ===== -->
   <div class="frame footer">
     <div class="rainbow-rule"></div>
+    <p class="hitline">This page has been visited <b id="hit-text">0</b> times since January 1, 1997.</p>
+    <div class="browser-badges">
+      <span class="bb bb-nav"><img src="assets/star.svg" alt="">NAVIGATOR<b>NOW!</b></span>
+      <span class="bb bb-any">VIEWABLE WITH<b>ANY BROWSER</b></span>
+      <span class="bb bb-exp"><img src="assets/globe.svg" alt="">EXPLORE<b>THE WEB</b></span>
+    </div>
     <small>
       Best viewed at 800&times;600 &middot;
       &copy; 1997&ndash;<span id="year">2026</span> Piyush Joshi &middot;
@@ -474,6 +505,8 @@
   <p>It's now safe to close this tab.</p>
   <small>(click anywhere to come back)</small>
 </div>
+
+<canvas class="screensaver" id="screensaver" hidden aria-hidden="true"></canvas>
 
 <div class="skill-tooltip" id="skill-tooltip"></div>
 
