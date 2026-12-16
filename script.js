@@ -914,8 +914,18 @@ if (!reduceMotion) {
     }
   }
 
-  ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev =>
+  ['mousedown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev =>
     window.addEventListener(ev, wake, { passive: true }));
+
+  // Browsers send "fake" mousemove events while the cursor sits still over
+  // moving content (and this page moves a lot), so only count real movement.
+  let lastX = null, lastY = null;
+  window.addEventListener('mousemove', e => {
+    const moved = lastX === null || Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) > 3;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    if (moved) wake();
+  }, { passive: true });
 
   setInterval(() => {
     if (!active && document.visibilityState === 'visible' && Date.now() - lastActive > IDLE_MS) startSaver();
