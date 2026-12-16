@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="72" viewBox="0 0 80 60">
+  <polygon points="30,30 50,30 68,60 12,60" fill="#ffff66" opacity=".5">
+    <animate attributeName="opacity" values=".1;.7;.1" dur="0.8s" repeatCount="indefinite"/>
+  </polygon>
+  <ellipse cx="40" cy="18" rx="14" ry="12" fill="#99ffff" stroke="#000"/>
+  <circle cx="40" cy="18" r="6" fill="#33cc33"/>
+  <circle cx="38" cy="17" r="1.6" fill="#000"/><circle cx="42" cy="17" r="1.6" fill="#000"/>
+  <ellipse cx="40" cy="28" rx="36" ry="9" fill="#c0c0c0" stroke="#000" stroke-width="2"/>
+  <circle cx="18" cy="29" r="3" fill="#f00"><animate attributeName="fill" values="#f00;#ff0;#0f0;#f00" dur=".6s" repeatCount="indefinite"/></circle>
+  <circle cx="40" cy="32" r="3" fill="#ff0"><animate attributeName="fill" values="#ff0;#0f0;#f00;#ff0" dur=".6s" repeatCount="indefinite"/></circle>
+  <circle cx="62" cy="29" r="3" fill="#0f0"><animate attributeName="fill" values="#0f0;#f00;#ff0;#0f0" dur=".6s" repeatCount="indefinite"/></circle>
+</svg>

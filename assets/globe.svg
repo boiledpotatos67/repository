@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="g" cx="38%" cy="32%" r="70%">
+      <stop offset="0" stop-color="#33ccff"/>
+      <stop offset="1" stop-color="#000033"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="28" fill="url(#g)"/>
+  <g fill="none" stroke="#33ff33" stroke-width="1">
+    <line x1="4" y1="32" x2="60" y2="32"/>
+    <line x1="7.8" y1="18" x2="56.2" y2="18"/>
+    <line x1="7.8" y1="46" x2="56.2" y2="46"/>
+    <ellipse cx="32" cy="32" rx="0" ry="28">
+      <animate attributeName="rx" values="28;0;28" dur="2.4s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="32" cy="32" rx="0" ry="28">
+      <animate attributeName="rx" values="0;28;0" dur="2.4s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="32" cy="32" rx="14" ry="28">
+      <animate attributeName="rx" values="14;28;14;0;14" dur="2.4s" repeatCount="indefinite"/>
+    </ellipse>
+  </g>
+  <circle cx="32" cy="32" r="28" fill="none" stroke="#33ff33" stroke-width="1.5"/>
+</svg>

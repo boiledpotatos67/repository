@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24" viewBox="0 0 36 24">
+  <path d="M0 8 H20 V0 L36 12 L20 24 V16 H0Z" fill="#ff0000" stroke="#000" stroke-width="1.5">
+    <animateTransform attributeName="transform" type="translate" values="0 0;6 0;0 0" dur=".5s" repeatCount="indefinite"/>
+  </path>
+</svg>

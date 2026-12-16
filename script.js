@@ -1,152 +1,573 @@
-const root = document.documentElement;
-const icon = document.getElementById('toggle-icon');
-const label = document.getElementById('toggle-label');
+// ~*~ DHTML effects ~*~ (c) 1997
 
-// ── Theme ──
-function isDark() {
-  const theme = root.getAttribute('data-theme');
-  if (theme) return theme === 'dark';
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const rand = (min, max) => min + Math.random() * (max - min);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+const RICKROLL_URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+
+// ══════════════════════════════════════════
+//  Basics
+// ══════════════════════════════════════════
+
+// Wavy WordArt title
+const wordart = $('wordart');
+wordart.setAttribute('aria-label', wordart.textContent);
+wordart.innerHTML = [...wordart.textContent]
+  .map((ch, i) => ch === ' '
+    ? '<span aria-hidden="true">&nbsp;</span>'
+    : `<span aria-hidden="true" style="--i:${i}">${ch}</span>`)
+  .join('');
+
+// Visitor odometer (per browser)
+(function odometer() {
+  const hits = parseInt(localStorage.getItem('hits') || '4181', 10) + 1;
+  localStorage.setItem('hits', hits);
+  $('odometer').innerHTML = String(hits).padStart(6, '0')
+    .split('').map(d => `<span>${d}</span>`).join('');
+})();
+
+// Footer dates
+$('year').textContent = new Date().getFullYear();
+$('last-updated').textContent = new Date(document.lastModified)
+  .toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+
+// Taskbar clock
+function tick() {
+  $('clock').textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+tick();
+setInterval(tick, 10000);
+
+// "Link to me" code points at wherever this page is hosted
+// (on a local preview there is no public address yet, so show a placeholder)
+const isLocal = ['localhost', '127.0.0.1', ''].includes(location.hostname);
+const siteUrl = isLocal ? 'https://your-site-here.com/' : `${location.origin}${location.pathname}`;
+$('linkme-code').value = `<a href="${siteUrl}">Piyush's Home Page</a>`;
+
+// ══════════════════════════════════════════
+//  Audio: jukebox + soundboard (Web Audio, only after a click)
+// ══════════════════════════════════════════
+
+let ctx = null;
+function audio() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
 }
 
-function updateToggle() {
-  icon.textContent = isDark() ? '●' : '○';
-  label.textContent = isDark() ? 'light' : 'dark';
+const NOTE_INDEX = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+function freq(name) {
+  const m = /^([A-G][#b]?)(\d)$/.exec(name);
+  const midi = (parseInt(m[2], 10) + 1) * 12 + NOTE_INDEX[m[1]];
+  return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
-function toggleTheme() {
-  root.setAttribute('data-theme', isDark() ? 'light' : 'dark');
-  updateToggle();
+function tone(f, start, dur, type = 'square', vol = 0.05, dest = null) {
+  const a = audio();
+  const osc = a.createOscillator();
+  const gain = a.createGain();
+  osc.type = type;
+  osc.frequency.value = f;
+  gain.gain.setValueAtTime(vol, start);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  osc.connect(gain).connect(dest || a.destination);
+  osc.start(start);
+  osc.stop(start + dur + 0.02);
+  return osc;
 }
 
-updateToggle();
+// Tracks: lead and bass are space-separated note names, "-" is a rest.
+// bassLen = how many lead steps each bass note lasts.
+const TRACKS = [
+  {
+    name: 'track01.mid', step: 0.17, leadWave: 'square', bassWave: 'triangle', bassLen: 8,
+    lead: 'E5 G5 A5 G5 E5 D5 C5 D5 E5 E5 G5 A5 C6 A5 G5 - A4 C5 D5 E5 D5 C5 A4 G4 A4 C5 E5 D5 C5 - C5 -',
+    bass: 'C3 A2 F2 G2',
+  },
+  {
+    name: 'elevator_to_nowhere.mid', step: 0.26, leadWave: 'sine', bassWave: 'triangle', bassLen: 8,
+    lead: 'E5 - G5 - B5 - A5 G5 E5 - D5 - E5 - - - C5 - E5 - G5 - F#5 E5 D5 - E5 - - - - -',
+    bass: 'C3 A2 D3 G2',
+  },
+  {
+    name: 'boss_fight_final_final2.mid', step: 0.1, leadWave: 'square', bassWave: 'sawtooth', bassLen: 8,
+    lead: 'A4 C5 E5 A5 E5 C5 A4 C5 F4 A4 C5 F5 C5 A4 F4 A4 G4 B4 D5 G5 D5 B4 G4 B4 E4 G#4 B4 E5 G#5 E5 B4 G#4',
+    bass: 'A2 F2 G2 E2',
+  },
+  {
+    name: 'dialup_lullaby.mid', step: 0.22, leadWave: 'triangle', bassWave: 'sine', bassLen: 8,
+    lead: 'C5 E5 G5 E5 C6 - G5 - A5 G5 E5 C5 D5 - - - C5 E5 G5 E5 D6 - B5 - C6 - G5 - C5 - - -',
+    bass: 'C3 A2 F2 G2',
+  },
+  {
+    name: 'cpu_waltz.mid', step: 0.19, leadWave: 'square', bassWave: 'triangle', bassLen: 1,
+    lead: 'G5 - - B5 A5 G5 F#5 - - A5 G5 F#5 E5 - - G5 F#5 E5 D5 - - - - -',
+    bass: 'G2 B3 D4 D3 A3 C4 C3 E4 G4 D3 F#3 A3 G2 B3 D4 D3 A3 C4 C3 E4 G4 D3 F#3 A3',
+  },
+  {
+    name: 'screensaver_mode.mid', step: 0.14, leadWave: 'sawtooth', bassWave: 'square', bassLen: 4,
+    lead: 'D5 - F5 D5 A5 - F5 - G5 F5 E5 - C5 - E5 - D5 - F5 D5 A5 - C6 - Bb5 A5 G5 - A5 - - -',
+    bass: 'D3 D3 Bb2 Bb2 C3 C3 A2 A2',
+  },
+];
 
-// ── Typewriter ──
-const typewriterEl = document.getElementById('typewriter');
-const cursorEl = document.querySelector('.cursor');
-const fullName = 'Piyush Joshi';
-let charIndex = 0;
+const midi = $('midi');
+const select = $('midi-select');
+TRACKS.forEach((t, i) => select.add(new Option(t.name, i)));
 
-function type() {
-  if (charIndex < fullName.length) {
-    typewriterEl.textContent += fullName[charIndex++];
-    setTimeout(type, 80);
-  } else {
-    setTimeout(() => {
-      cursorEl.style.transition = 'opacity 0.4s ease';
-      cursorEl.style.opacity = '0';
-    }, 2000);
+let trackIndex = 0;
+let musicGain = null;
+let loopTimer = null;
+
+function scheduleLoop(track, t0) {
+  const lead = track.lead.split(' ');
+  const bass = track.bass.split(' ');
+  lead.forEach((n, i) => {
+    if (n !== '-') tone(freq(n), t0 + i * track.step, track.step * 0.9, track.leadWave, 0.06, musicGain);
+  });
+  bass.forEach((n, i) => {
+    tone(freq(n), t0 + i * track.bassLen * track.step, track.bassLen * track.step * 0.95, track.bassWave, 0.1, musicGain);
+  });
+  const len = lead.length * track.step;
+  loopTimer = setTimeout(() => scheduleLoop(track, t0 + len), (len - 0.25) * 1000);
+}
+
+function stopMusic() {
+  clearTimeout(loopTimer);
+  if (musicGain) {
+    musicGain.disconnect();
+    musicGain = null;
   }
+  midi.classList.remove('playing');
 }
 
-type();
-
-// ── Progress bar + Back to top + Active section ──
-const progressBar = document.getElementById('progress-bar');
-const backToTop   = document.getElementById('back-to-top');
-const sectionIds  = ['datamonk', 'anavcloud', 'clavrit', 'text-to-sql', 'skills'];
-const navDots     = document.querySelectorAll('.nav-dot');
-
-function updateActiveSection() {
-  const mid = window.scrollY + window.innerHeight * 0.35;
-  let activeId = null;
-  sectionIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (el && el.offsetTop <= mid) activeId = id;
-  });
-  navDots.forEach(dot => dot.classList.toggle('active', dot.dataset.target === activeId));
+function playTrack(i) {
+  stopMusic();
+  trackIndex = (i + TRACKS.length) % TRACKS.length;
+  select.value = trackIndex;
+  $('midi-name').textContent = TRACKS[trackIndex].name;
+  const a = audio();
+  musicGain = a.createGain();
+  musicGain.connect(a.destination);
+  scheduleLoop(TRACKS[trackIndex], a.currentTime + 0.05);
+  midi.classList.add('playing');
 }
 
-window.addEventListener('scroll', () => {
-  const scrollTop = window.scrollY;
-  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-  progressBar.style.width = `${(scrollTop / docHeight) * 100}%`;
-  backToTop.classList.toggle('visible', scrollTop > 300);
-  updateActiveSection();
-}, { passive: true });
+$('midi-play').addEventListener('click', () => playTrack(trackIndex));
+$('midi-stop').addEventListener('click', stopMusic);
+$('midi-next').addEventListener('click', () => playTrack(trackIndex + 1));
+$('midi-prev').addEventListener('click', () => playTrack(trackIndex - 1));
+select.addEventListener('change', () => playTrack(parseInt(select.value, 10)));
 
-updateActiveSection();
-
-function scrollToTop() {
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-// ── Scroll animations ──
-const entries = document.querySelectorAll('.entry');
-const scrollObserver = new IntersectionObserver((items) => {
-  items.forEach(item => {
-    if (item.isIntersecting) {
-      item.target.classList.add('visible');
-    } else if (item.boundingClientRect.top > 0) {
-      item.target.classList.remove('visible');
-    }
-  });
-}, { threshold: 0.05 });
-
-entries.forEach(entry => {
-  entry.classList.add('will-animate');
-  scrollObserver.observe(entry);
-});
-
-
-// ── Text scramble ──
-const scrambleChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-
-function scramble(el, onDone) {
-  const original = el.textContent;
-  let frame = 0;
-  const totalFrames = original.length * 2.5;
-
-  const run = () => {
-    el.textContent = original.split('').map((char, i) => {
-      if (char === ' ' || char === '-' || char === '·') return char;
-      if (i < Math.floor(frame / 2.5)) return original[i];
-      return scrambleChars[Math.floor(Math.random() * scrambleChars.length)];
-    }).join('');
-
-    frame++;
-    if (frame <= totalFrames) {
-      requestAnimationFrame(run);
-    } else {
-      el.textContent = original;
-      onDone?.();
-    }
-  };
-
-  requestAnimationFrame(run);
-}
-
-document.querySelectorAll('.entry-title').forEach(el => {
-  if (el.closest('.skills-entry')) return;
-  let isScrambling = false;
-  el.addEventListener('mouseenter', () => {
-    if (isScrambling) return;
-    isScrambling = true;
-    scramble(el, () => { isScrambling = false; });
-  });
-});
-
-// ── Section anchor links ──
-document.querySelectorAll('.anchor-link').forEach(link => {
-  link.addEventListener('click', e => {
-    e.preventDefault();
-    const id = link.getAttribute('href').slice(1);
-    const url = `${location.origin}${location.pathname}#${id}`;
-    navigator.clipboard.writeText(url).then(() => {
-      link.textContent = '✓';
-      setTimeout(() => { link.textContent = '#'; }, 1500);
+// Soundboard effects
+const SFX = {
+  airhorn() {
+    const a = audio();
+    [0, 0.22, 0.44].forEach(off => {
+      [466, 587, 698].forEach(f => tone(f, a.currentTime + off, off === 0.44 ? 0.7 : 0.18, 'sawtooth', 0.06));
     });
-  });
+  },
+  modem() {
+    const a = audio();
+    const t = a.currentTime;
+    [[1270, 0, 0.3], [2100, 0.3, 0.3], [980, 0.6, 0.2], [1650, 0.8, 0.25]].forEach(([f, s, d]) => tone(f, t + s, d, 'sine', 0.05));
+    const len = a.sampleRate * 1.2;
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (i % 4000 < 2000 ? 0.15 : 0.05);
+    const src = a.createBufferSource();
+    src.buffer = buf;
+    const g = a.createGain();
+    g.gain.value = 0.4;
+    src.connect(g).connect(a.destination);
+    src.start(t + 1.05);
+  },
+  laser() {
+    const a = audio();
+    const osc = tone(1800, a.currentTime, 0.35, 'square', 0.06);
+    osc.frequency.exponentialRampToValueAtTime(90, a.currentTime + 0.35);
+  },
+  coin() {
+    const a = audio();
+    tone(988, a.currentTime, 0.08, 'square', 0.06);
+    tone(1319, a.currentTime + 0.08, 0.35, 'square', 0.06);
+  },
+  boing() {
+    const a = audio();
+    const osc = tone(120, a.currentTime, 0.6, 'sine', 0.2);
+    osc.frequency.setValueCurveAtTime(new Float32Array([120, 420, 160, 330, 140, 260, 150]), a.currentTime, 0.6);
+  },
+  error() {
+    const a = audio();
+    tone(880, a.currentTime, 0.4, 'sine', 0.12);
+    tone(660, a.currentTime + 0.12, 0.5, 'sine', 0.12);
+  },
+};
+
+document.querySelectorAll('.sfx[data-sfx]').forEach(btn => {
+  btn.addEventListener('click', () => SFX[btn.dataset.sfx]());
 });
 
-// ── Section nav dots ──
-navDots.forEach(dot => {
-  dot.addEventListener('click', () => {
-    document.getElementById(dot.dataset.target)?.scrollIntoView({ behavior: 'smooth' });
+// ══════════════════════════════════════════
+//  Floating windows (pop-up ads, etc.)
+// ══════════════════════════════════════════
+
+const popupLayer = $('popups');
+let popupZ = 800;
+
+function makeDraggable(win, handle) {
+  let dx = 0, dy = 0, dragging = false;
+  handle.addEventListener('pointerdown', e => {
+    if (e.target.closest('.win-btns')) return;
+    dragging = true;
+    const r = win.getBoundingClientRect();
+    dx = e.clientX - r.left;
+    dy = e.clientY - r.top;
+    win.style.zIndex = ++popupZ;
+    handle.setPointerCapture(e.pointerId);
   });
+  handle.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    win.style.left = `${Math.max(0, e.clientX - dx)}px`;
+    win.style.top  = `${Math.max(0, e.clientY - dy)}px`;
+  });
+  handle.addEventListener('pointerup', () => { dragging = false; });
+}
+
+function popup({ title, icon = 'star', img, html, cls = '', buttons = [], x, y }) {
+  const win = document.createElement('div');
+  win.className = `win floating ${cls}`;
+  win.style.left = `${x}px`;
+  win.style.top = `${y}px`;
+  win.style.zIndex = ++popupZ;
+  win.innerHTML = `
+    <div class="win-title">
+      <img src="assets/${icon}.svg" alt="">
+      <span class="win-name"></span>
+      <span class="win-btns"><b class="x">&times;</b></span>
+    </div>
+    <div class="win-body pop-body">${img ? `<img src="assets/${img}" alt="" width="56">` : ''}<div>${html}</div></div>
+    <div class="pop-actions"></div>`;
+  win.querySelector('.win-name').textContent = title;
+  const close = () => win.remove();
+  win.querySelector('.x').addEventListener('click', close);
+  const actions = win.querySelector('.pop-actions');
+  buttons.forEach(({ label, onClick }) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn';
+    b.textContent = label;
+    b.addEventListener('click', () => onClick(close, win));
+    actions.appendChild(b);
+  });
+  win.addEventListener('pointerdown', () => { win.style.zIndex = ++popupZ; });
+  makeDraggable(win, win.querySelector('.win-title'));
+  popupLayer.appendChild(win);
+  return win;
+}
+
+const center = (w = 300, h = 200) => ({
+  x: Math.max(10, (window.innerWidth - w) / 2 + rand(-60, 60)),
+  y: Math.max(20, (window.innerHeight - h) / 2 + rand(-60, 40)),
 });
 
-// ── Skill tooltips ──
+// Opening pop-ups (once per browser session)
+function popupStorm() {
+  const narrow = window.innerWidth < 800;
+  popup({
+    title: 'CONGRATULATIONS!!!', icon: 'coin', img: 'coin.svg', cls: 'pop-prize',
+    html: '<b>YOU WON!</b><br>You are the 1,000,000th visitor to this page.',
+    buttons: [{ label: 'CLAIM PRIZE', onClick: close => { close(); clickbait(); } }],
+    x: narrow ? 10 : 80, y: 90,
+  });
+  setTimeout(() => popup({
+    title: 'Welcome', icon: 'star', img: 'globe.svg',
+    html: '<b>Piyush Joshi</b><br>ML Engineer at Datamonk.<br>Thanks for visiting my home page.',
+    buttons: [{ label: 'OK', onClick: close => close() }],
+    x: narrow ? 10 : 380, y: narrow ? 140 : 180,
+  }), 500);
+}
+
+if (!location.search.includes('skip') && !sessionStorage.getItem('stormed')) {
+  sessionStorage.setItem('stormed', '1');
+  setTimeout(popupStorm, 600);
+}
+
+// ══════════════════════════════════════════
+//  Clickbait: classic 90s gags
+// ══════════════════════════════════════════
+
+function rickroll() {
+  window.open(RICKROLL_URL, '_blank', 'noopener');
+  $('gotcha').hidden = false;
+}
+$('gotcha-x').addEventListener('click', () => { $('gotcha').hidden = true; });
+$('gotcha-ok').addEventListener('click', () => { $('gotcha').hidden = true; });
+
+// Fake download that crashes
+function fakeDownload() {
+  const { x, y } = center(300, 220);
+  const win = popup({
+    title: 'Downloading PRIZE.EXE', icon: 'floppy', img: 'wingfloppy.svg',
+    html: 'Downloading <b>PRIZE.EXE</b>&hellip;<div class="dl-bar"><div class="dl-fill"></div></div><span class="dl-status">0%</span>',
+    buttons: [{ label: 'Cancel', onClick: close => close() }],
+    x, y,
+  });
+  const fill = win.querySelector('.dl-fill');
+  const status = win.querySelector('.dl-status');
+  let pct = 0;
+  const timer = setInterval(() => {
+    if (!win.isConnected) return clearInterval(timer);
+    pct = Math.min(99, pct + Math.ceil(rand(4, 14)));
+    fill.style.width = `${pct}%`;
+    status.textContent = pct < 99 ? `${pct}% · ${Math.round(rand(1, 4))} KB/s` : '99% · stalled';
+    if (pct >= 99) {
+      clearInterval(timer);
+      setTimeout(() => {
+        if (!win.isConnected) return;
+        win.remove();
+        crashDialog();
+      }, 1200);
+    }
+  }, 250);
+}
+
+function crashDialog() {
+  const { x, y } = center(320, 200);
+  if (ctx) SFX.error();
+  popup({
+    title: 'PRIZE.EXE', icon: 'gear',
+    html: 'This program has performed an illegal operation and will be shut down.<div class="dl-details" hidden>PRIZE caused an invalid page fault in module KERNEL32.DLL at 0137:bff9db61.</div>',
+    buttons: [
+      { label: 'Close', onClick: close => close() },
+      { label: 'Details >>', onClick: (_, win) => { win.querySelector('.dl-details').hidden = false; } },
+    ],
+    x, y,
+  });
+}
+
+// Blue crash screen
+function bsod() {
+  $('bsod').hidden = false;
+  const off = () => {
+    $('bsod').hidden = true;
+    document.removeEventListener('keydown', off);
+  };
+  $('bsod').onclick = off;
+  setTimeout(() => document.addEventListener('keydown', off), 100);
+}
+
+function flipPage() {
+  document.body.classList.add('flipped');
+  setTimeout(() => document.body.classList.remove('flipped'), 2500);
+}
+
+function clickbait() {
+  const r = Math.random();
+  if (r < 0.3) rickroll();
+  else if (r < 0.65) fakeDownload();
+  else if (r < 0.85) bsod();
+  else flipPage();
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('.rickroll, .bait');
+  if (!el) return;
+  e.preventDefault();
+  if (el.classList.contains('rickroll')) rickroll();
+  else clickbait();
+});
+
+// ══════════════════════════════════════════
+//  The occasional flying GIF
+// ══════════════════════════════════════════
+
+const spriteLayer = $('sprites');
+const SPRITES = ['ufo.svg', 'cat.svg', 'dancer.svg', 'wingfloppy.svg', 'rocket.svg', 'coin.svg', 'pizza.svg', 'disky.svg'];
+
+function spawnSprite(src = pick(SPRITES)) {
+  if (spriteLayer.childElementCount > 0) return;
+  const img = document.createElement('img');
+  img.src = `assets/${src}`;
+  img.className = 'sprite';
+  img.alt = '';
+  img.draggable = false;
+  spriteLayer.appendChild(img);
+
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const ltr = Math.random() < 0.5;
+  const y = rand(60, H - 200);
+  const wave = rand(20, 60);
+  const from = ltr ? -120 : W + 20;
+  const to = ltr ? W + 20 : -120;
+  const flip = ltr ? 1 : -1;
+  const frames = [0, 0.25, 0.5, 0.75, 1].map((t, i) => ({
+    transform: `translate(${from + (to - from) * t}px, ${y + (i % 2 ? -wave : wave)}px) scaleX(${flip})`,
+  }));
+
+  const anim = img.animate(frames, { duration: rand(6000, 9000), easing: 'linear' });
+  anim.onfinish = () => img.remove();
+  img.addEventListener('pointerdown', () => {
+    if (ctx) SFX.coin();
+    anim.cancel();
+    img.remove();
+  });
+}
+
+function spriteLoop() {
+  if (document.visibilityState === 'visible') spawnSprite();
+  setTimeout(spriteLoop, rand(45000, 90000));
+}
+
+if (!reduceMotion) setTimeout(spriteLoop, 25000);
+
+// ══════════════════════════════════════════
+//  Buttons you shouldn't press
+// ══════════════════════════════════════════
+
+$('big-red').addEventListener('click', () => {
+  SFX.airhorn();
+  if (reduceMotion) return;
+  document.body.classList.remove('shake');
+  void document.body.offsetWidth;
+  document.body.classList.add('shake');
+  setTimeout(() => document.body.classList.remove('shake'), 900);
+});
+
+function toggleParty() {
+  const on = document.body.classList.toggle('party');
+  if (on) playTrack(2);
+  else stopMusic();
+}
+
+$('party-badge').addEventListener('click', toggleParty);
+$('party-badge').addEventListener('keydown', e => { if (e.key === 'Enter') toggleParty(); });
+
+// Konami code also starts party mode
+const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+let konamiPos = 0;
+document.addEventListener('keydown', e => {
+  konamiPos = e.key === KONAMI[konamiPos] ? konamiPos + 1 : (e.key === KONAMI[0] ? 1 : 0);
+  if (konamiPos === KONAMI.length) {
+    konamiPos = 0;
+    toggleParty();
+  }
+});
+
+// ══════════════════════════════════════════
+//  Start menu, shutdown, mail
+// ══════════════════════════════════════════
+
+const startBtn  = $('start-btn');
+const startMenu = $('start-menu');
+
+function setStart(open) {
+  startMenu.hidden = !open;
+  startBtn.classList.toggle('open', open);
+}
+
+startBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  setStart(startMenu.hidden);
+});
+startMenu.addEventListener('click', e => e.stopPropagation());
+startMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setStart(false)));
+document.addEventListener('click', () => setStart(false));
+
+$('menu-party').addEventListener('click', e => { e.preventDefault(); toggleParty(); });
+$('menu-popups').addEventListener('click', e => { e.preventDefault(); popupStorm(); });
+
+$('shutdown-link').addEventListener('click', e => {
+  e.preventDefault();
+  stopMusic();
+  $('shutdown').hidden = false;
+});
+$('shutdown').addEventListener('click', () => { $('shutdown').hidden = true; });
+
+function toast(text, ms = 5000) {
+  $('toast-text').textContent = text;
+  $('toast').hidden = false;
+  setTimeout(() => { $('toast').hidden = true; }, ms);
+}
+
+setTimeout(() => toast('You have new mail: "Thanks for visiting!"'), 60000);
+
+// ══════════════════════════════════════════
+//  Disky the assistant
+// ══════════════════════════════════════════
+
+const TIPS = [
+  "It looks like you're browsing a home page. Need help?",
+  'You can leave a message in the guestbook.',
+  'Try the jukebox. Six original tunes.',
+  'The Start menu has secrets.',
+  'There is a big red button. Do not press it.',
+  "Don't click the ads. Seriously.",
+  'Up, up, down, down, left, right, left, right, B, A.',
+];
+let tipIndex = 0;
+const bubble = $('bubble');
+
+function nextTip() {
+  tipIndex = (tipIndex + 1) % TIPS.length;
+  $('bubble-text').textContent = TIPS[tipIndex];
+  bubble.classList.remove('hide');
+}
+
+$('disky').addEventListener('click', () => {
+  nextTip();
+  if (ctx) SFX.boing();
+});
+$('bubble-x').addEventListener('click', () => bubble.classList.add('hide'));
+setTimeout(() => bubble.classList.add('hide'), 15000);
+
+// ══════════════════════════════════════════
+//  90s chat room
+// ══════════════════════════════════════════
+
+const CHAT_USERS = [
+  ['xX_skater_Xx', '#cc0000'], ['cyberkid97', '#0000cc'], ['surfergrrl', '#cc0066'],
+  ['dial_up_dave', '#cc6600'], ['netscape_ned', '#008800'], ['pogmaster', '#990099'],
+  ['dragonslayer98', '#006666'], ['modem_mike', '#666600'],
+];
+const CHAT_LINES = [
+  'a/s/l?', 'anyone here?', 'brb mom needs the phone line', 'lol', 'ROFL', 'g2g bye!!',
+  'w00t!!!', 'n00b', ':-)', ';-)', 'BRB', '*waves*', 'cool site!!', 'sign my guestbook!!',
+  'did u see titanic yet', 'my modem is sooo slow', 'is y2k gonna end the world',
+  'how do u make text blink', 'this site has a lava lamp. respect', 'DO NOT click the prize thing',
+  'i clicked the prize thing', 'anyone wanna trade pogs', 'my tamagotchi died again',
+  'who wants to be my buddy', 'i just got a pager', 'whats ur email', 'my computer crashed lol',
+];
+
+const chatLog = $('chat-log');
+function chatLine() {
+  const [name, color] = pick(CHAT_USERS);
+  const row = document.createElement('div');
+  const b = document.createElement('b');
+  b.style.setProperty('--c', color);
+  b.textContent = `<${name}>`;
+  row.append(b, ` ${pick(CHAT_LINES)}`);
+  chatLog.appendChild(row);
+  while (chatLog.childElementCount > 14) chatLog.firstChild.remove();
+}
+for (let i = 0; i < 8; i++) chatLine();
+setInterval(chatLine, 5000);
+
+// ══════════════════════════════════════════
+//  Content helpers
+// ══════════════════════════════════════════
+
+// Webring "random"
+$('ring-random').addEventListener('click', e => {
+  e.preventDefault();
+  const ids = ['datamonk', 'anavcloud', 'clavrit', 'text-to-sql', 'skills', 'contact'];
+  $(pick(ids)).scrollIntoView({ behavior: 'smooth' });
+});
+
+// Skill tooltips
 const skillUsage = {
   LangGraph:             ['Datamonk', 'AnavCloud', 'Text-to-SQL'],
   LangChain:             ['Datamonk', 'AnavCloud', 'Text-to-SQL'],
@@ -170,151 +591,107 @@ const skillUsage = {
   SQL:                   ['Text-to-SQL'],
 };
 
-const tooltip = document.getElementById('skill-tooltip');
+const tooltip = $('skill-tooltip');
 
 document.querySelectorAll('.skill-tag').forEach(tag => {
-  const skill = tag.textContent.trim();
-  const usedIn = skillUsage[skill];
-  if (!usedIn || usedIn.length === 0) return;
+  const usedIn = skillUsage[tag.textContent.trim()];
+  if (!usedIn) return;
 
-  tag.addEventListener('mouseenter', () => {
-    tooltip.textContent = 'used in: ' + usedIn.join(' · ');
-    // position off-screen first so we can measure it
-    tooltip.style.left = '-9999px';
-    tooltip.style.top = '-9999px';
+  tag.addEventListener('mousemove', e => {
+    tooltip.textContent = 'Used in: ' + usedIn.join(', ');
     tooltip.classList.add('visible');
-
-    setTimeout(() => {
-      const rect = tag.getBoundingClientRect();
-      const tt   = tooltip.getBoundingClientRect();
-      let top  = rect.top - tt.height - 8;
-      let left = rect.left;
-      if (left + tt.width > window.innerWidth - 8) left = window.innerWidth - tt.width - 8;
-      if (top < 8) top = rect.bottom + 8;
-      tooltip.style.left = left + 'px';
-      tooltip.style.top  = top  + 'px';
-    }, 0);
+    const tt = tooltip.getBoundingClientRect();
+    let left = e.clientX + 12;
+    let top  = e.clientY + 16;
+    if (left + tt.width > window.innerWidth - 8) left = window.innerWidth - tt.width - 8;
+    if (top + tt.height > window.innerHeight - 8) top = e.clientY - tt.height - 8;
+    tooltip.style.left = left + 'px';
+    tooltip.style.top  = top + 'px';
   });
 
   tag.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));
 });
 
-// ── Copy email ──
-function copyEmail() {
-  const email = 'piyush.limph@gmail.com';
-  const el = document.getElementById('email-display');
-  navigator.clipboard.writeText(email).then(() => {
-    el.textContent = 'copied!';
-    el.classList.add('copied');
-    setTimeout(() => { el.textContent = email; el.classList.remove('copied'); }, 2000);
-  });
-}
-
-// ── Skills filter ──
+// Skills filter
 const filterBtns = document.querySelectorAll('.filter-btn');
-const skillTags  = document.querySelectorAll('.skill-tag');
+const skillCols  = document.querySelectorAll('.skill-col');
 
 filterBtns.forEach(btn => {
   btn.addEventListener('click', () => {
     filterBtns.forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const filter = btn.dataset.filter;
-    skillTags.forEach(tag => {
-      tag.classList.toggle('hidden', filter !== 'all' && tag.dataset.cat !== filter);
+    skillCols.forEach(col => {
+      col.classList.toggle('dim', filter !== 'all' && col.dataset.cat !== filter);
     });
   });
 });
 
-// ── Command palette ──
-let cmdOpen = false;
-let cmdSelected = 0;
-let cmdFiltered = [];
-
-const commands = [
-  { label: 'Datamonk',     hint: 'navigate', action: () => { scrollToSection('datamonk');    closeCmd(); } },
-  { label: 'AnavCloud',    hint: 'navigate', action: () => { scrollToSection('anavcloud');   closeCmd(); } },
-  { label: 'Clavrit',      hint: 'navigate', action: () => { scrollToSection('clavrit');     closeCmd(); } },
-  { label: 'Text-to-SQL',  hint: 'navigate', action: () => { scrollToSection('text-to-sql'); closeCmd(); } },
-  { label: 'Skills',       hint: 'navigate', action: () => { scrollToSection('skills');      closeCmd(); } },
-  { label: 'Toggle Theme', hint: 'action',   action: () => { toggleTheme(); closeCmd(); } },
-  { label: 'Copy Email',   hint: 'action',   action: () => { copyEmail();   closeCmd(); } },
-];
-
-function scrollToSection(id) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-}
-
-function openCmd() {
-  cmdOpen = true;
-  document.getElementById('cmd-backdrop').classList.add('open');
-  document.getElementById('cmd-palette').classList.add('open');
-  const input = document.getElementById('cmd-input');
-  input.value = '';
-  input.focus();
-  renderCmdList('');
-}
-
-function closeCmd() {
-  cmdOpen = false;
-  document.getElementById('cmd-backdrop').classList.remove('open');
-  document.getElementById('cmd-palette').classList.remove('open');
-}
-
-function renderCmdList(query) {
-  const q = query.toLowerCase();
-  cmdFiltered = commands.filter(c => c.label.toLowerCase().includes(q));
-  cmdSelected = 0;
-  const list = document.getElementById('cmd-list');
-  list.innerHTML = cmdFiltered.map((c, i) => `
-    <li class="cmd-item ${i === 0 ? 'selected' : ''}" data-index="${i}">
-      <span class="cmd-label">${c.label}</span>
-      <span class="cmd-hint">${c.hint}</span>
-    </li>
-  `).join('');
-  list.querySelectorAll('.cmd-item').forEach(item => {
-    item.addEventListener('click', () => cmdFiltered[+item.dataset.index].action());
-  });
-}
-
-function updateCmdSelection() {
-  document.querySelectorAll('.cmd-item').forEach((item, i) => {
-    item.classList.toggle('selected', i === cmdSelected);
-  });
-  document.querySelectorAll('.cmd-item')[cmdSelected]?.scrollIntoView({ block: 'nearest' });
-}
-
-document.getElementById('cmd-input').addEventListener('input', e => renderCmdList(e.target.value));
-document.getElementById('cmd-backdrop').addEventListener('click', closeCmd);
-
-// ── Magnetic snap (elements move toward cursor) ──
-document.querySelectorAll('.toggle, .back-to-top, .filter-btn, .skill-tag, .email-copy').forEach(el => {
-  el.addEventListener('mousemove', e => {
-    const r  = el.getBoundingClientRect();
-    const dx = (e.clientX - (r.left + r.width  / 2)) * 0.55;
-    const dy = (e.clientY - (r.top  + r.height / 2)) * 0.55;
-    el.style.transform = `translate(${dx}px, ${dy}px)`;
-  });
-
-  el.addEventListener('mouseleave', () => {
-    el.style.transition = 'transform 0.6s cubic-bezier(0.23, 1, 0.32, 1)';
-    el.style.transform  = '';
-    setTimeout(() => { el.style.transition = ''; }, 650);
+// Copy email
+$('copy-btn').addEventListener('click', () => {
+  const btn = $('copy-btn');
+  navigator.clipboard.writeText('piyush.limph@gmail.com').then(() => {
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
   });
 });
 
-// ── Keyboard shortcuts ──
-document.addEventListener('keydown', e => {
-  if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
-    e.preventDefault();
-    cmdOpen ? closeCmd() : openCmd();
-    return;
+// Guestbook (saved in this browser only)
+const gbForm    = $('guestbook-form');
+const gbEntries = $('gb-entries');
+
+function loadGuestbook() {
+  try {
+    return JSON.parse(localStorage.getItem('guestbook') || '[]');
+  } catch {
+    return [];
   }
-  if (cmdOpen) {
-    if (e.key === 'Escape')    { closeCmd(); return; }
-    if (e.key === 'ArrowDown') { e.preventDefault(); cmdSelected = Math.min(cmdSelected + 1, cmdFiltered.length - 1); updateCmdSelection(); }
-    if (e.key === 'ArrowUp')   { e.preventDefault(); cmdSelected = Math.max(cmdSelected - 1, 0); updateCmdSelection(); }
-    if (e.key === 'Enter')     { cmdFiltered[cmdSelected]?.action(); }
-    return;
-  }
-  if ((e.key === 'd' || e.key === 'D') && !e.metaKey && !e.ctrlKey) toggleTheme();
+}
+
+function renderGuestbook() {
+  gbEntries.replaceChildren(...loadGuestbook().map(({ name, msg, date }) => {
+    const div = document.createElement('div');
+    div.className = 'gb-entry';
+    const b = document.createElement('b');
+    b.textContent = name;
+    const small = document.createElement('small');
+    small.textContent = ` · ${date}`;
+    const body = document.createElement('div');
+    body.textContent = msg;
+    div.append(b, small, body);
+    return div;
+  }));
+}
+
+gbForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('gb-name').value.trim();
+  const msg  = $('gb-msg').value.trim();
+  if (!name || !msg) return;
+  const entries = loadGuestbook();
+  entries.unshift({ name, msg, date: new Date().toLocaleDateString() });
+  localStorage.setItem('guestbook', JSON.stringify(entries.slice(0, 20)));
+  gbForm.reset();
+  renderGuestbook();
 });
+
+renderGuestbook();
+
+// Cursor sparkle trail
+if (!reduceMotion && window.matchMedia('(pointer: fine)').matches) {
+  const colors = ['#ff00cc', '#00ffcc', '#ffee00', '#ff6600', '#66ccff', '#33ff33'];
+  let last = 0;
+  document.addEventListener('mousemove', e => {
+    const now = performance.now();
+    if (now - last < 40) return;
+    last = now;
+    const s = document.createElement('span');
+    s.className = 'sparkle';
+    s.textContent = Math.random() < 0.5 ? '✦' : '✧';
+    s.style.left  = `${e.clientX + 6}px`;
+    s.style.top   = `${e.clientY + 6}px`;
+    s.style.color = pick(colors);
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 900);
+  });
+}

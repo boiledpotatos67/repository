@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="64" viewBox="0 0 140 64">
+  <defs>
+    <pattern id="s" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="16" fill="#111"/>
+      <rect x="8" width="8" height="16" fill="#ffcc00"/>
+    </pattern>
+  </defs>
+  <rect x="22" y="34" width="6" height="30" fill="#777"/>
+  <rect x="112" y="34" width="6" height="30" fill="#777"/>
+  <rect x="8" y="14" width="124" height="24" fill="url(#s)" stroke="#000" stroke-width="2"/>
+  <rect x="18" y="4" width="10" height="10" fill="#333"/>
+  <rect x="112" y="4" width="10" height="10" fill="#333"/>
+  <circle cx="23" cy="6" r="6" fill="#ff6600">
+    <animate attributeName="fill" values="#ff6600;#330000;#ff6600" dur="0.8s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="117" cy="6" r="6" fill="#330000">
+    <animate attributeName="fill" values="#330000;#ff6600;#330000" dur="0.8s" repeatCount="indefinite"/>
+  </circle>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="28" fill="#fff" stroke="#000" stroke-width="2"/>
+  <path d="M10 22 Q20 28 18 36 M52 20 Q44 26 48 40" stroke="#e00" fill="none"/>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="-10 0;10 -4;0 8;-10 0" dur="2s" repeatCount="indefinite"/>
+    <circle cx="32" cy="32" r="11" fill="#3399ff" stroke="#000"/>
+    <circle cx="32" cy="32" r="5" fill="#000"/>
+    <circle cx="35" cy="29" r="2" fill="#fff"/>
+  </g>
+  <rect x="4" y="4" width="56" height="0" fill="#ffcc99">
+    <animate attributeName="height" values="0;0;0;56;0" keyTimes="0;.8;.88;.94;1" dur="3s" repeatCount="indefinite"/>
+  </rect>
+</svg>

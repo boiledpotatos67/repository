@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">
+  <ellipse cx="28" cy="28" rx="24" ry="24" fill="#ffcc00" stroke="#996600" stroke-width="3">
+    <animate attributeName="rx" values="24;3;24" dur="1s" repeatCount="indefinite"/>
+  </ellipse>
+  <text x="28" y="37" text-anchor="middle" font-family="Impact, sans-serif" font-size="26" fill="#996600">$
+    <animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/>
+  </text>
+</svg>
